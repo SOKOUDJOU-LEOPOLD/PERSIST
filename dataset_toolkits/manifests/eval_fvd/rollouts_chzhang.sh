@@ -1,20 +1,20 @@
 #!/bin/bash
-# FVD eval rollouts on csce-chzhang (2 GPUs): generate `<variant>_<sha256>.mp4` rollouts for every
+# FVD eval rollouts on csce-chzhang (N GPUs): generate `<variant>_<sha256>.mp4` rollouts for every
 # validation episode of one eval set, in one mode, then score FVD at 200/400/600 frames.
 # Best (lowest-val-loss) LoRA-r32 system: voxel step 20k (upd10000), camera step 116k, pixel step 61k.
 #
 # Each launch only generates episodes whose mp4 is still missing from the output dir, so a crash or
 # a restart resumes rather than regenerating everything. After `MAX_BATCH_TRIES` batched attempts,
-# any still-missing episodes are retried one at a time (same GPU pair, single episode) so a crash
+# any still-missing episodes are retried one at a time (first listed GPU, single episode) so a crash
 # pinpoints the exact offending sha256 in the log instead of hiding inside a batch.
 #
-# Usage: nohup setsid bash rollouts_chzhang.sh <persist_eval|hudnav_eval> <w_v0|wo_v0> <gpuA,gpuB> [batch] \
+# Usage: nohup setsid bash rollouts_chzhang.sh <persist_eval|hudnav_eval> <w_v0|wo_v0> <gpu0,gpu1,...> [batch] \
 #          > /data/lsokoudj/eval/logs/<set>_<mode>.log 2>&1 &
 set -uo pipefail
 
 SET="${1:?usage: rollouts_chzhang.sh <persist_eval|hudnav_eval> <w_v0|wo_v0> <gpuA,gpuB> [batch]}"
 MODE="${2:?mode required: w_v0 or wo_v0}"
-GPUS="${3:?comma-separated GPU pair required, e.g. 0,1}"
+GPUS="${3:?comma-separated GPU list required, e.g. 0,1,2,3}"
 BATCH="${4:-1}"
 MAX_BATCH_TRIES=3
 
@@ -34,6 +34,7 @@ export PYTHONPATH=.
 export PATH="$HOME/PERSIST/.venv/bin:$PATH"
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES="$GPUS"
+NUM_GPUS=$(python3 -c "print(len('$GPUS'.split(',')))")
 
 DATASET="/data/lsokoudj/eval/$SET"
 P=checkpoints/pretrained
@@ -71,7 +72,7 @@ print(','.join(missing))
 
 run_batch() {
   # $1 = comma-separated shas to roll out
-  accelerate launch --multi_gpu --num_processes 2 --mixed_precision bf16 --dynamo_backend no \
+  accelerate launch --multi_gpu --num_processes "$NUM_GPUS" --mixed_precision bf16 --dynamo_backend no \
     -m scripts.run_inference \
     --pipeline-variant XL --dataset-path "$DATASET" --eval-instances "$1" --num-frames 600 \
     $INCLUDE_FLAGS --seed 0 --mixed-precision bf16 --batch-size "$BATCH" --output-dir "$OUT" \

@@ -52,7 +52,7 @@ from utils.fvd_metric import (
     load_i3d_model,
 )
 
-ROLLOUT_NAME_RE = re.compile(r"^([A-Za-z0-9]+)_([0-9a-f]{64})\.mp4$")
+ROLLOUT_NAME_RE = re.compile(r"^([A-Za-z0-9]+)_(.+)\.mp4$")
 
 
 @dataclass

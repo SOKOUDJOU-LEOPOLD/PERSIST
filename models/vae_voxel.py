@@ -10,7 +10,7 @@ from einops import rearrange
 
 def mem_efficient_one_hot_fn(ids, num_classes):
     id_shape = ids.shape
-    ids = ids.view(-1, 1)
+    ids = ids.reshape(-1, 1)
     out_tensor = torch.zeros(ids.shape[0], num_classes, dtype=torch.int16, device=ids.device)
     out_tensor.scatter_(1, ids, 1)
     out_tensor = out_tensor.reshape(*id_shape, num_classes)
