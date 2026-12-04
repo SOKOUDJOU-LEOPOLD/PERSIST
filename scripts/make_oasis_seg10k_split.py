@@ -33,7 +33,7 @@ import tyro
 
 @dataclass
 class Args:
-    metadata_path: str = "/data/lsokoudj/seg10k/train/metadata.csv"
+    metadata_path: str = "datasets/seg10k/train/metadata.csv"
     output_path: str = "outputs/oasis_seg10k_split.json"
     train_eval_cap: int = 200
     seed: int = 0

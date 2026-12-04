@@ -40,8 +40,8 @@ from craftium_action_features import augment_actions_to_oasis_native_layout  # n
 class Args:
     ckpt_path: str = "outputs/finetune_oasis_seg10k/best.pt"
     vae_ckpt: str = "baselines/open-oasis/vit-l-20.safetensors"
-    dataset_path: str = "/data/lsokoudj/seg10k/eval1"
-    output_dir: str = "/data/lsokoudj/eval_seg10k/rollouts/oasis"
+    dataset_path: str = "datasets/seg10k/eval1"
+    output_dir: str = "outputs/eval_seg10k/rollouts/oasis"
     num_frames: int = 600
     ddim_steps: int = 10
     batch_size: int = 4

@@ -1,12 +1,13 @@
 #!/bin/bash
 set -uo pipefail
-cd /home/lsokoudj/PERSIST
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$REPO_ROOT" || exit 1
 TOK=$(cat ~/.cache/huggingface/token)
 mkdir -p datasets_staging/raw_extract
 cd datasets_staging/raw_extract
 
 echo "=== s1nav extraction starting $(date) ==="
-mapfile -t SEEDS < /home/lsokoudj/PERSIST/dataset_toolkits/manifests/s1nav_seeds.txt
+mapfile -t SEEDS < "$REPO_ROOT/dataset_toolkits/manifests/s1nav_seeds.txt"
 PATTERNS=()
 for s in "${SEEDS[@]}"; do
     PATTERNS+=("OpenWorldCreative-v0/${s}" "OpenWorldCreative-v0/${s}/*")
@@ -16,7 +17,7 @@ curl -sL -H "Authorization: Bearer $TOK" "https://huggingface.co/datasets/percoo
 echo "=== s1nav extraction done $(date), got $(ls OpenWorldCreative-v0/ 2>/dev/null | wc -l) dirs ==="
 
 echo "=== hudnav extraction starting $(date) ==="
-mapfile -t SEEDS < /home/lsokoudj/PERSIST/dataset_toolkits/manifests/hudnav_seeds.txt
+mapfile -t SEEDS < "$REPO_ROOT/dataset_toolkits/manifests/hudnav_seeds.txt"
 PATTERNS=()
 for s in "${SEEDS[@]}"; do
     PATTERNS+=("OpenWorldCreativeHud-v0/${s}" "OpenWorldCreativeHud-v0/${s}/*")

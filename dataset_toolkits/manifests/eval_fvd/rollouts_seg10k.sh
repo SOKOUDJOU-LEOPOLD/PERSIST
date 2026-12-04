@@ -14,7 +14,9 @@
 # pinpoints the exact offending sha256 in the log instead of hiding inside a batch.
 #
 # Usage: nohup setsid bash rollouts_seg10k.sh <gpu0,gpu1,...> [batch] \
-#          > /data/lsokoudj/eval_seg10k/logs/persist_rollouts.log 2>&1 &
+#          > outputs/eval_seg10k/logs/persist_rollouts.log 2>&1 &
+# Paths are overridable without editing this file, e.g.:
+#   DATASET=/path/to/seg10k/eval1 OUT_ROOT=/path/to/eval_seg10k bash rollouts_seg10k.sh 0,1
 set -uo pipefail
 
 GPUS="${1:?comma-separated GPU list required, e.g. 0,1,2,3}"
@@ -29,11 +31,12 @@ export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES="$GPUS"
 NUM_GPUS=$(python3 -c "print(len('$GPUS'.split(',')))")
 
-DATASET="/data/lsokoudj/seg10k/eval1"
+: "${DATASET:=$(pwd)/datasets/seg10k/eval1}"
+: "${OUT_ROOT:=$(pwd)/outputs/eval_seg10k}"
 P=checkpoints/pretrained
 W=outputs/runs_seg10k/inference_weights
-OUT="/data/lsokoudj/eval_seg10k/rollouts/persist/w_v0"
-FVD_OUT="/data/lsokoudj/eval_seg10k/fvd/persist"
+OUT="$OUT_ROOT/rollouts/persist/w_v0"
+FVD_OUT="$OUT_ROOT/fvd/persist"
 mkdir -p "$OUT" "$FVD_OUT"
 
 CKPT_FLAGS="--checkpoints.voxel-encoder $P/voxel-encoder/model.safetensors \

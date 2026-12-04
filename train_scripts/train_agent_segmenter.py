@@ -37,7 +37,7 @@ INPUT_H, INPUT_W = 384, 640  # divisible by 32 for the resnet encoder; native fr
 @dataclasses.dataclass
 class Args:
     manifest: str = "dataset_toolkits/manifests/seg10k/segmenter_manifest.csv"
-    cache_dir: str = "/data/lsokoudj/seg10k_segmenter_cache"
+    cache_dir: str = "outputs/seg10k_segmenter_cache"
     output_dir: str = "outputs/agent_segmenter"
     encoder_name: str = "resnet34"
     epochs: int = 10

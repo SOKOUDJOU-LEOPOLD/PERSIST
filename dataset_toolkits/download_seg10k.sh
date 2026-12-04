@@ -3,10 +3,11 @@
 # Hugging Face rate-limits bursts (HTTP 429), so few workers and a retry loop: snapshot_download skips files that
 # are already complete, so each retry resumes where the last one stopped.
 # Usage: nohup setsid bash dataset_toolkits/download_seg10k.sh > outputs/logs/seg10k_download.log 2>&1 < /dev/null &
-cd /scratch/user/lsokoudj/PERSIST
+# The dataset is gated -- you need a Hugging Face account with access granted by the dataset
+# owner, and to be logged in (`huggingface-cli login`, or set HF_TOKEN/HF_TOKEN_PATH yourself)
+# before this will work. Set HF_HOME beforehand if you want the cache off your home quota.
+cd "$(dirname "$0")/.." || exit 1
 source .venv/bin/activate
-export HF_HOME=/scratch/user/lsokoudj/.cache/huggingface        # keep caches off the 10 GB home quota
-export HF_TOKEN_PATH=/home/lsokoudj/.cache/huggingface/token    # dataset is gated
 for attempt in $(seq 1 50); do
     echo "=== attempt $attempt, $(date) ==="
     python -c "

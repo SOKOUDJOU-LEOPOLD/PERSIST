@@ -8,8 +8,9 @@ episode. Parallelized across CPU cores (decode is CPU-bound, no GPU needed) sinc
 available on this machine.
 
 Usage: python -m dataset_toolkits.manifests.seg10k.cache_segmenter_frames \
+    [--dataset-path /path/to/seg10k/train] \
     [--manifest dataset_toolkits/manifests/seg10k/segmenter_manifest.csv] \
-    [--cache-dir /data/lsokoudj/seg10k_segmenter_cache] [--workers 64]
+    [--cache-dir outputs/seg10k_segmenter_cache] [--workers 64]
 """
 import argparse
 import os
@@ -23,16 +24,14 @@ import torchvision.io as io
 sys.path.insert(0, os.path.dirname(__file__))
 from compose_pixel_trials import agent_mask  # noqa: E402
 
-DS = "/data/lsokoudj/seg10k/train"
-
 
 def cache_one(args):
-    sha256, local_path, frame_idxs, cache_dir = args
+    sha256, local_path, frame_idxs, cache_dir, ds = args
     out_path = f"{cache_dir}/{sha256}.npz"
     if os.path.exists(out_path):
         return sha256, "skipped"
     try:
-        path = f"{DS}/{local_path}"
+        path = f"{ds}/{local_path}"
         rgb, _, _ = io.read_video(f"{path}/rgb.mp4", pts_unit="sec")  # (T, H, W, 3) uint8
         mask = agent_mask(path)  # (T, H, W, 1) float
         frame_idxs = [i for i in frame_idxs if i < len(rgb) and i < len(mask)]
@@ -46,15 +45,16 @@ def cache_one(args):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--dataset-path", default="datasets/seg10k/train")
     p.add_argument("--manifest", default="dataset_toolkits/manifests/seg10k/segmenter_manifest.csv")
-    p.add_argument("--cache-dir", default="/data/lsokoudj/seg10k_segmenter_cache")
+    p.add_argument("--cache-dir", default="outputs/seg10k_segmenter_cache")
     p.add_argument("--workers", type=int, default=64)
     args = p.parse_args()
 
     os.makedirs(args.cache_dir, exist_ok=True)
     manifest = pd.read_csv(args.manifest)
     episodes = manifest.groupby(["sha256", "local_path"])["frame_index"].apply(lambda s: sorted(s.unique())).reset_index()
-    jobs = [(row.sha256, row.local_path, row.frame_index, args.cache_dir) for row in episodes.itertuples()]
+    jobs = [(row.sha256, row.local_path, row.frame_index, args.cache_dir, args.dataset_path) for row in episodes.itertuples()]
     print(f"caching {len(jobs)} episodes with {args.workers} workers -> {args.cache_dir}")
 
     ok, skipped, errors = 0, 0, []

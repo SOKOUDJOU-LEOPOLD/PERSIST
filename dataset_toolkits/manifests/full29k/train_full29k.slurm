@@ -12,10 +12,14 @@
 #SBATCH --mem=180G
 #SBATCH --time=4-00:00:00
 #SBATCH --signal=B:USR1@900
-#SBATCH --output=/scratch/user/lsokoudj/PERSIST/outputs/runs_full29k/logs/%x_%j.log
+#SBATCH --output=outputs/runs_full29k/logs/%x_%j.log
 
 set -uo pipefail
-cd /scratch/user/lsokoudj/PERSIST
+# Written for TAMU Grace HPC: adjust --partition/--gres/module names above and below for your own
+# cluster. `cd` and the #SBATCH --output path are relative to the submission directory (run `sbatch`
+# from the repo root) so they don't need per-machine editing.
+REPO_ROOT="$(pwd)"
+cd "$REPO_ROOT" || exit 1
 module load GCC/13.2.0 CUDA/12.6.0
 source .venv/bin/activate
 # the Anaconda-based python ships an older libstdc++ than the GCC 13 that JIT-builds nvdiffrast
@@ -24,7 +28,7 @@ export PYTHONPATH=.
 export LOGLEVEL=INFO  # torch.distributed.elastic logs rendezvous progress
 # compute nodes have no internet: log wandb offline, sync_wandb_full29k.sh on the login node uploads it
 export WANDB_MODE=${WANDB_MODE:-offline}
-export WANDB_DIR=${WANDB_DIR:-/scratch/user/lsokoudj/PERSIST/outputs/runs_full29k}
+export WANDB_DIR=${WANDB_DIR:-$REPO_ROOT/outputs/runs_full29k}
 
 COMPONENT=$1
 GPUS_PER_NODE=$(nvidia-smi -L | wc -l)
@@ -86,7 +90,7 @@ echo "=== $COMPONENT: $SLURM_NNODES node(s) x $GPUS_PER_NODE GPU(s) = $NUM_PROCE
 # checkpoint (--resume auto). Triggers: training exits early (crash / killed hung step), the time-limit warning
 # (USR1, see --signal), or a bad /dev/shm node at preflight. The new job depends on this one (afterany), so the
 # two never train at once. At most MAX_RESUBMITS automatic resubmits per chain.
-SELF=/scratch/user/lsokoudj/PERSIST/dataset_toolkits/manifests/full29k/train_full29k.slurm
+SELF="$REPO_ROOT/dataset_toolkits/manifests/full29k/train_full29k.slurm"
 MAX_RESUBMITS=${MAX_RESUBMITS:-5}
 LOGFILE=$(scontrol show job $SLURM_JOB_ID | grep -oP 'StdOut=\K\S+')
 RESUBMITTED=0

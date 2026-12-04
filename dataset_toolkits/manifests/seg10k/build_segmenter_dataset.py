@@ -11,8 +11,8 @@ Labels (agent masks) are computed on the fly at training time via agent_mask(), 
 belong to.
 
 Usage: python -m dataset_toolkits.manifests.seg10k.build_segmenter_dataset \
-    [--n-episodes 500] [--frame-stride 5] [--val-frac 0.1] [--seed 0] \
-    [--out dataset_toolkits/manifests/seg10k/segmenter_manifest.csv]
+    [--dataset-path /path/to/seg10k/train] [--n-episodes 500] [--frame-stride 5] \
+    [--val-frac 0.1] [--seed 0] [--out dataset_toolkits/manifests/seg10k/segmenter_manifest.csv]
 """
 import argparse
 import json
@@ -20,7 +20,6 @@ import json
 import numpy as np
 import pandas as pd
 
-DS = "/data/lsokoudj/seg10k/train"
 N_FRAMES = 600
 
 
@@ -32,6 +31,7 @@ def agent_coverage_score(ds, local_path):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--dataset-path", default="datasets/seg10k/train")
     p.add_argument("--n-episodes", type=int, default=500)
     p.add_argument("--frame-stride", type=int, default=5)
     p.add_argument("--val-frac", type=float, default=0.1)
@@ -39,6 +39,7 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default="dataset_toolkits/manifests/seg10k/segmenter_manifest.csv")
     args = p.parse_args()
+    DS = args.dataset_path
 
     meta = pd.read_csv(f"{DS}/metadata.csv")
     pool = meta[(meta.validation_set == False) & (meta.level_quality_score >= 1.0)].reset_index(drop=True)

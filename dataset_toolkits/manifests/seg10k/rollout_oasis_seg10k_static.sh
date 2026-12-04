@@ -6,7 +6,9 @@
 # (seg10k-finetuned) results at /data/lsokoudj/eval_seg10k/{fvd,fid,global_metrics}/oasis.
 #
 # Usage: nohup setsid bash rollout_oasis_seg10k_static.sh <gpu> \
-#          > /data/lsokoudj/eval_seg10k/logs/oasis_static_rollouts.log 2>&1 &
+#          > outputs/eval_seg10k/logs/oasis_static_rollouts.log 2>&1 &
+# Paths are overridable without editing this file, e.g.:
+#   DATASET=/path/to/seg10k/eval1 OUT_ROOT=/path/to/eval_seg10k bash rollout_oasis_seg10k_static.sh 2
 set -uo pipefail
 
 GPU="${1:?single GPU index required, e.g. 2}"
@@ -17,11 +19,12 @@ export PYTHONPATH=.
 export PATH="$HOME/PERSIST/.venv/bin:$PATH"
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 
-DATASET="/data/lsokoudj/seg10k/eval1"
-OUT="/data/lsokoudj/eval_seg10k/rollouts/oasis_static_hudnav"
-FVD_OUT="/data/lsokoudj/eval_seg10k/fvd/oasis_static"
-FID_OUT="/data/lsokoudj/eval_seg10k/fid/oasis_static"
-GLOBAL_OUT="/data/lsokoudj/eval_seg10k/global_metrics/oasis_static"
+: "${DATASET:=$(pwd)/datasets/seg10k/eval1}"
+: "${OUT_ROOT:=$(pwd)/outputs/eval_seg10k}"
+OUT="$OUT_ROOT/rollouts/oasis_static_hudnav"
+FVD_OUT="$OUT_ROOT/fvd/oasis_static"
+FID_OUT="$OUT_ROOT/fid/oasis_static"
+GLOBAL_OUT="$OUT_ROOT/global_metrics/oasis_static"
 CKPT="outputs/finetune_oasis_luanti_hudnav_1000ep/step_061500.pt"
 mkdir -p "$OUT" "$FVD_OUT" "$FID_OUT" "$GLOBAL_OUT"
 
