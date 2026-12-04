@@ -405,9 +405,19 @@ class BaseTrainer:
                                 for k in rank_sums:
                                     val_sums[k] += rank_sums[k]
                                     val_counts[k] += rank_counts[k]
-                        if not at_start:  # the start-of-run baseline goes to the log only, not the wandb val curve
-                            for k, v in val_sums.items():
-                                metrics[f"val_loss/{k}"] += (v / val_counts[k]) / max(self.i_log // self.i_val, 1)
+                        if not at_start and self.accelerator.is_main_process:
+                            # Logged immediately at the real validation step, not folded into the
+                            # shared `metrics` dict for the next i_log flush: when i_val isn't a
+                            # multiple of i_log (e.g. i_val=250, i_log=100, grad_accumulation=4 ->
+                            # every 1000 vs. every 400 raw steps), that deferred path attached the
+                            # val point to whatever step the NEXT unrelated log flush landed on,
+                            # which drifts and makes the wandb val curve's x-axis alternate between
+                            # steps 800 and 1200 apart instead of a flat 1000 -- confusing to read
+                            # and wrong regardless of alignment. Logging here uses self.step as-is.
+                            val_metrics = {f"val_loss/{k}": v / val_counts[k] for k, v in val_sums.items()}
+                            logger.info(f"[step {self.step}] " + " | ".join(f"{k}: {v:.4g}" for k, v in val_metrics.items()))
+                            if self.cfg.use_wandb:
+                                wandb.log(val_metrics, step=self.step)
                         if self.accelerator.is_main_process:  # best/ is tracked under either retention policy
                             val_loss = val_sums["loss"] / val_counts["loss"]
                             if at_start:
@@ -421,8 +431,12 @@ class BaseTrainer:
                         val_batch = next(val_data_iterator)
                         val_batch = accelerate_send_to_device(val_batch, self.accelerator.device, non_blocking=True)
                         val_losses, status = self.training_losses(val_batch, verbose=True)
-                        for k, v in val_losses.items():
-                            metrics[f"val_loss/{k}"] += v.mean().float().cpu().item() / max(self.i_log // self.i_val, 1)
+                        if self.accelerator.is_main_process:
+                            # Same immediate-logging fix as the full-pass branch above.
+                            val_metrics = {f"val_loss/{k}": v.mean().float().cpu().item() for k, v in val_losses.items()}
+                            logger.info(f"[step {self.step}] " + " | ".join(f"{k}: {v:.4g}" for k, v in val_metrics.items()))
+                            if self.cfg.use_wandb:
+                                wandb.log(val_metrics, step=self.step)
                         del val_batch
 
             # # Gather losses across ranks only when logging

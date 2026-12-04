@@ -49,6 +49,7 @@ class Args:
     shard_index: int = 0
     num_shards: int = 1
     max_episodes: int = -1  # -1 = no cap; set e.g. 3 for a smoke test
+    episode_shas: str = ""  # comma-separated sha256 list; overrides shard/max-episodes selection
 
 
 def load_episode(dataset_path, local_path, num_frames):
@@ -77,9 +78,13 @@ def main():
     meta = pd.read_csv(os.path.join(args.dataset_path, "metadata.csv"))
     meta = meta[(meta.validation_set == True) & (meta.level_quality_score >= 1.0)].sort_values("sha256")  # noqa: E712
     episodes = list(zip(meta.sha256, meta.local_path))
-    episodes = episodes[args.shard_index::args.num_shards]
-    if args.max_episodes > 0:
-        episodes = episodes[: args.max_episodes]
+    if args.episode_shas:
+        wanted = set(args.episode_shas.split(","))
+        episodes = [(s, lp) for s, lp in episodes if s in wanted]
+    else:
+        episodes = episodes[args.shard_index::args.num_shards]
+        if args.max_episodes > 0:
+            episodes = episodes[: args.max_episodes]
     episodes = [(sha, lp) for sha, lp in episodes
                 if not os.path.exists(os.path.join(args.output_dir, f"Oasis_{sha}.mp4"))]
     print(f"shard {args.shard_index}/{args.num_shards}: {len(episodes)} episode(s) to generate "
